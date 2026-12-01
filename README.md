@@ -10,7 +10,7 @@
 
 1. **Fork** this repository to your own GitHub account (button at the top right).
 2. Clone **your fork** in your Ubuntu environment (WSL on Windows, your OrbStack machine on Mac).
-3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission.
+3. Read the lab below (the same text is in [`LAB.md`](LAB.md)) and follow the mission. A word in angle brackets in a command, like `<handle>` or `<id>`, is a placeholder: replace it, brackets included, with your own value.
 4. Answer the questions in [`SUBMISSION.md`](SUBMISSION.md). Where a question asks for output, paste it in a code block. No screenshots needed.
 5. Commit and push. Open the **Actions** tab of your fork (click *I understand my workflows, go ahead and enable them* the first time). The **Lab check** shows what is still missing.
 6. When the check is green, **submit the URL of your fork** in the course platform.
@@ -20,23 +20,17 @@
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
 
+**In short:** the team built each environment's network by copying a Terraform folder, and the copies drifted apart. You write one reusable **module** for the network and create dev, staging and QA from it, each with one line.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| a root configuration with a map of environments and an empty module with a `TODO` list | a `modules/network` with inputs, checks and outputs, used for every environment, QA added and removed with one line, and a clean teardown |
+
 ## 🎬 The situation
 
 <p align="center"><img src="assets/gifs/situation.gif?v=10dbaba6" width="300" alt="One module called three times to make three networks"></p>
 
-```text
-DESIGN DOC - "One network module, many environments"            status: draft
-Problem   : dev and staging were built by copying the same Terraform folder.
-            The copies drifted: one has a typo in a route, the other forgot a subnet.
-Trigger   : the new QA team wants a third network this afternoon.
-Goal      : nobody makes a third copy.
-Proposal  : a module (a function with inputs, validation and outputs),
-            called once per environment with for_each over a map.
-Result    : adding QA is one line; removing it is the same line deleted.
-Open item : why is `count` dangerous for things that have identities?
-```
-
-You are the author and the first implementer. You will also answer the open item with your own eyes.
+Dev and staging were built by copying the same folder, and the copies drifted: one has a typo in a route, the other is missing a subnet. This afternoon the new QA team wants a third network. The goal: nobody makes a third copy. You also find out, with your own eyes, why `count` is dangerous here.
 
 > [!IMPORTANT]
 > **Your mission**

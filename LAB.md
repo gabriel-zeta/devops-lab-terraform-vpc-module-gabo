@@ -1,20 +1,14 @@
 # LAB | Terraform: One Network Module, Three Environments
 
+**In short:** the team built each environment's network by copying a Terraform folder, and the copies drifted apart. You write one reusable **module** for the network and create dev, staging and QA from it, each with one line.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| a root configuration with a map of environments and an empty module with a `TODO` list | a `modules/network` with inputs, checks and outputs, used for every environment, QA added and removed with one line, and a clean teardown |
+
 ## The situation
 
-```text
-DESIGN DOC - "One network module, many environments"            status: draft
-Problem   : dev and staging were built by copying the same Terraform folder.
-            The copies drifted: one has a typo in a route, the other forgot a subnet.
-Trigger   : the new QA team wants a third network this afternoon.
-Goal      : nobody makes a third copy.
-Proposal  : a module (a function with inputs, validation and outputs),
-            called once per environment with for_each over a map.
-Result    : adding QA is one line; removing it is the same line deleted.
-Open item : why is `count` dangerous for things that have identities?
-```
-
-You are the author and the first implementer. You will also answer the open item with your own eyes.
+Dev and staging were built by copying the same folder, and the copies drifted: one has a typo in a route, the other is missing a subnet. This afternoon the new QA team wants a third network. The goal: nobody makes a third copy. You also find out, with your own eyes, why `count` is dangerous here.
 
 > **Your mission**
 > - Write the module `modules/network`: a VPC, public and private subnets across availability zones, routes, and an **optional** NAT Gateway (off by default)
