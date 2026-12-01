@@ -34,7 +34,7 @@ Dev and staging were built by copying the same folder, and the copies drifted: o
 
 ## Part 1 - The module
 
-Write the three files in `terraform/modules/network/`:
+Write the three files in `terraform/modules/network/`, starting with `variables.tf` (the example in `main.tf` already uses its inputs):
 
 **`variables.tf`**: four inputs, each with `type` and `description`:
 
@@ -45,7 +45,7 @@ Write the three files in `terraform/modules/network/`:
 | `az_count` | default `2`, validation: 1 to 3 |
 | `enable_nat` | `bool`, default `false` |
 
-**`main.tf`**: the resources listed in the TODO. Two rules:
+**`main.tf`**: the zones, the VPC and the internet gateway are already written at the top as an example. Add the resources listed in the TODO below them. Two rules:
 
 - Subnets use **`for_each` over the zone names** (`toset(local.azs)`), not `count`. Each subnet gets a `/24` from `cidrsubnet()`.
 - The NAT Gateway, its Elastic IP and the private route table exist **only** when `enable_nat` is true (`count = var.enable_nat ? 1 : 0`). A NAT Gateway costs money every hour.
