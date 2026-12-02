@@ -25,6 +25,18 @@ Dev and staging were built by copying the same folder, and the copies drifted: o
 
 ---
 
+## Words you will meet
+
+| Word | In plain words |
+|------|----------------|
+| **module** | a folder of Terraform code you can call several times, like a function. It has inputs (variables) and outputs |
+| **input variable / validation** | a value the caller must give. A `validation` block rejects bad values with your own message, before anything is created |
+| **output** | a value the module hands back to the caller |
+| **`for_each` / `count`** | two ways to make several copies. `for_each` names each copy by a key; `count` numbers them 0, 1, 2 |
+| **NAT gateway** | lets private subnets reach the internet; it costs money every hour, so it is off by default here |
+
+---
+
 ## Part 0 - Look around
 
 1. **Fork** this repository and clone it. In `terraform/` you have a root configuration with a map of environments (`dev` and `staging`) and an empty `modules/network/` folder with a `TODO` list in each file.

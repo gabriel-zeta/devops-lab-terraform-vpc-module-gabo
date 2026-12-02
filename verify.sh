@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Checks your module, your Terraform and the real networks. Run with: ./verify.sh
+export AWS_DEFAULT_REGION=us-east-1 AWS_REGION=us-east-1   # this lab lives in us-east-1, whatever your CLI default is
 cd "$(dirname "$0")" || exit 1
 command -v terraform >/dev/null || { echo "Terraform is not installed." >&2; exit 1; }
 aws sts get-caller-identity >/dev/null 2>&1 || { echo "No working AWS credentials." >&2; exit 1; }
