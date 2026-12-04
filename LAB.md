@@ -66,6 +66,141 @@ Write the three files in `terraform/modules/network/`, starting with `variables.
 
 Try the validation before you ever apply: call the module with `cidr = "10.0.0.0/8"` and read the error.
 
+<details>
+<summary>Show a hint for variables.tf (validation)</summary>
+
+Try writing the four variables yourself first. If the validation conditions are the hard part, this is one way (`can(...)` turns an error into `false`, which is what a validation wants):
+
+```hcl
+variable "name" {
+  description = "Environment name, used in every resource name"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]{2,20}$", var.name))
+    error_message = "name must be 2 to 20 characters: lowercase letters, digits and -."
+  }
+}
+
+variable "cidr" {
+  description = "Address range of the VPC"
+  type        = string
+
+  validation {
+    condition     = can(cidrhost(var.cidr, 0)) && can(regex("/(1[6-9]|20)$", var.cidr))
+    error_message = "cidr must be a valid CIDR block with a prefix between /16 and /20."
+  }
+}
+
+variable "az_count" {
+  description = "How many availability zones to use"
+  type        = number
+  default     = 2
+
+  validation {
+    condition     = var.az_count >= 1 && var.az_count <= 3
+    error_message = "az_count must be 1, 2 or 3."
+  }
+}
+
+variable "enable_nat" {
+  description = "Create a NAT Gateway for the private subnets (costs money every hour)"
+  type        = bool
+  default     = false
+}
+```
+
+</details>
+
+<details>
+<summary>Show a hint for main.tf (subnets, routes, optional NAT) and outputs.tf</summary>
+
+Add this **below** the example in `modules/network/main.tf`, then delete the `TODO` block. Read it before you paste it: why is the third number of `cidrsubnet()` the position of the zone in the list (`index(local.azs, each.key)`), and why do the private subnets start at `10 +`?
+
+```hcl
+resource "aws_subnet" "public" {
+  for_each                = toset(local.azs)
+  vpc_id                  = aws_vpc.this.id
+  availability_zone       = each.key
+  cidr_block              = cidrsubnet(var.cidr, 8, index(local.azs, each.key))
+  map_public_ip_on_launch = true
+  tags                    = merge(local.tags, { Name = "${var.name}-public-${each.key}" })
+}
+
+resource "aws_subnet" "private" {
+  for_each          = toset(local.azs)
+  vpc_id            = aws_vpc.this.id
+  availability_zone = each.key
+  cidr_block        = cidrsubnet(var.cidr, 8, 10 + index(local.azs, each.key))
+  tags              = merge(local.tags, { Name = "${var.name}-private-${each.key}" })
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.this.id
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.this.id
+  }
+  tags = merge(local.tags, { Name = "${var.name}-public" })
+}
+
+resource "aws_route_table_association" "public" {
+  for_each       = aws_subnet.public
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_eip" "nat" {
+  count  = var.enable_nat ? 1 : 0
+  domain = "vpc"
+  tags   = merge(local.tags, { Name = "${var.name}-nat" })
+}
+
+resource "aws_nat_gateway" "this" {
+  count         = var.enable_nat ? 1 : 0
+  allocation_id = aws_eip.nat[0].id
+  subnet_id     = aws_subnet.public[local.azs[0]].id
+  tags          = merge(local.tags, { Name = "${var.name}-nat" })
+  depends_on    = [aws_internet_gateway.this]
+}
+
+resource "aws_route_table" "private" {
+  count  = var.enable_nat ? 1 : 0
+  vpc_id = aws_vpc.this.id
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.this[0].id
+  }
+  tags = merge(local.tags, { Name = "${var.name}-private" })
+}
+
+resource "aws_route_table_association" "private" {
+  for_each       = var.enable_nat ? aws_subnet.private : {}
+  subnet_id      = each.value.id
+  route_table_id = aws_route_table.private[0].id
+}
+```
+
+And `outputs.tf`:
+
+```hcl
+output "vpc_id" {
+  value = aws_vpc.this.id
+}
+
+output "public_subnet_ids" {
+  value = [for s in aws_subnet.public : s.id]
+}
+
+output "private_subnet_ids" {
+  value = [for s in aws_subnet.private : s.id]
+}
+```
+
+This code passes `terraform validate` together with the rest of the lab. You still have to read your own plan before you apply it.
+
+</details>
+
 > **Think** Validation runs at *plan* time, before anything is created. Why is that worth more than an error from AWS after ten resources already exist?
 
 ---
@@ -81,6 +216,24 @@ terraform fmt -recursive
 terraform validate
 terraform plan
 ```
+
+<details>
+<summary>Show the module call</summary>
+
+```hcl
+module "network" {
+  source   = "./modules/network"
+  for_each = var.environments
+  name     = each.key
+  cidr     = each.value
+}
+
+output "vpc_ids" {
+  value = { for env, m in module.network : env => m.vpc_id }
+}
+```
+
+</details>
 
 Count the resources in the plan: how many per environment? Apply it. Look at the resource addresses with `terraform state list`.
 
