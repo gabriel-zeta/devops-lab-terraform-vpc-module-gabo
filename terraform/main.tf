@@ -41,3 +41,10 @@ variable "environments" {
 # TODO (Part 2): call the module once per environment with for_each over var.environments.
 #   source = "./modules/network", name = each.key, cidr = each.value
 #   Leave enable_nat at its default.
+
+module "network" {
+  source   = "./modules/network"
+  for_each = var.environments
+  name     = each.key
+  cidr     = each.value
+}

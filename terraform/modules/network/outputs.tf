@@ -1,2 +1,14 @@
-# TODO (Part 1): outputs a caller needs and nothing more:
+# outputs a caller needs and nothing more:
 #   vpc_id, public_subnet_ids (a list), private_subnet_ids (a list).
+
+output "vpc_id" {
+  value = aws_vpc.this.id
+}
+
+output "public_subnet_ids" {
+  value = [for s in aws_subnet.public : s.id]
+}
+
+output "private_subnet_ids" {
+  value = [for s in aws_subnet.private : s.id]
+}
