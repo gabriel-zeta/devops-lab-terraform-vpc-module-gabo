@@ -1,4 +1,4 @@
-# TODO (Part 1): the module inputs, each with a description and a type.
+# the module inputs, each with a description and a type.
 #
 #   name        string. Validation: only lowercase letters, digits and "-", 2 to 20 characters.
 #   cidr        string. Validation: a valid CIDR with a prefix length between /16 and /20.

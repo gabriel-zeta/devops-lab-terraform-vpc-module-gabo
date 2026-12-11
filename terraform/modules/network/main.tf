@@ -20,7 +20,7 @@ resource "aws_internet_gateway" "this" {
   tags   = merge(local.tags, { Name = "${var.name}-igw" })
 }
 
-# TODO (Part 1): the rest of the network module (delete this TODO block when you are done).
+# the rest of the network module (delete this TODO block when you are done).
 #   Use aws_vpc.this.id, aws_internet_gateway.this.id and local.azs, like the example above.
 #   - public subnets: one per zone, for_each over the zone names (NOT count), /24s from cidrsubnet()
 #   - private subnets: one per zone, for_each, other /24s
